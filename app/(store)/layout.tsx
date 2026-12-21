@@ -1,5 +1,13 @@
-import type { ReactNode } from 'react'
+import { CartProvider } from '@/components/store/cart-provider'
 
-export default function StoreLayout({ children }: { children: ReactNode }) {
-  return <>{children}</>
+export default function StoreLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return (
+    <CartProvider>
+      {children}
+    </CartProvider>
+  )
 }
