@@ -2,7 +2,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { requireAdminPage } from '@/lib/admin-auth'
 import { signOutAction } from '@/app/admin/actions'
-import { AdminTabNav } from '@/components/admin/admin-nav'
+import { AdminNav as AdminTabNav } from '@/components/admin/admin-nav'
 import { ROLE_LABELS, type AppRole } from '@/lib/auth/rbac'
 
 export default async function AdminDashboardLayout({ children }: { children: ReactNode }) {
