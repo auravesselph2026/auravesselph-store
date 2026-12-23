@@ -4,13 +4,23 @@ import { requireAdminPage } from '@/lib/admin-auth'
 import { signOutAction } from '@/app/admin/actions'
 import { AdminNav as AdminTabNav } from '@/components/admin/admin-nav'
 import { ROLE_LABELS, type AppRole } from '@/lib/auth/rbac'
+import { createClient } from '@/lib/supabase/server'
+import { ForcePasswordResetModal } from '@/components/admin/force-password-reset-modal'
 
 export default async function AdminDashboardLayout({ children }: { children: ReactNode }) {
   const session = await requireAdminPage()
+
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  const mustChangePassword = Boolean(user?.user_metadata?.must_change_password)
+
   const adminLabel =
     typeof session === 'object' && session && 'email' in session && session.email
       ? String(session.email)
-      : 'Admin Account'
+      : user?.email ?? 'Admin Account'
 
   const role: AppRole =
     typeof session === 'object' && session && 'role' in session && session.role
@@ -19,6 +29,11 @@ export default async function AdminDashboardLayout({ children }: { children: Rea
 
   return (
     <div className="min-h-screen bg-[#09090b] text-zinc-100 antialiased">
+      <ForcePasswordResetModal
+        mustChangePassword={mustChangePassword}
+        userEmail={adminLabel}
+      />
+
       <header className="sticky top-0 z-30 border-b border-zinc-800/90 bg-[#09090b]/85 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
           <div className="flex items-center gap-6">

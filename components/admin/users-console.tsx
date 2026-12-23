@@ -13,7 +13,15 @@ interface StaffRow {
   created_at: string
 }
 
-export function UsersConsole({ initialUsers }: { initialUsers: StaffRow[] }) {
+export function UsersConsole({
+  initialUsers,
+  currentUserId = '',
+  isSuperAdmin = true,
+}: {
+  initialUsers: StaffRow[]
+  currentUserId?: string
+  isSuperAdmin?: boolean
+}) {
   const router = useRouter()
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
@@ -45,6 +53,59 @@ export function UsersConsole({ initialUsers }: { initialUsers: StaffRow[] }) {
     setFullName('')
     setEmail('')
     setPassword('')
+    router.refresh()
+  }
+
+  async function handleEditName(user: StaffRow) {
+    const nextName = window.prompt(`New name for ${user.email}:`, user.full_name)
+    if (!nextName || nextName.trim() === user.full_name) return
+
+    const res = await fetch(`/api/admin/users/${user.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fullName: nextName.trim() }),
+    })
+    const data = await res.json()
+    if (!res.ok) {
+      setMessage({ type: 'err', text: data.error ?? 'Failed to update name.' })
+      return
+    }
+    setMessage({ type: 'ok', text: `Updated name for ${user.email}.` })
+    router.refresh()
+  }
+
+  async function handleResetPassword(user: StaffRow) {
+    const tempPassword = window.prompt(`Enter new temporary password for ${user.email} (min 8 chars):`)
+    if (!tempPassword) return
+    if (tempPassword.length < 8) {
+      setMessage({ type: 'err', text: 'Temporary password must be at least 8 characters.' })
+      return
+    }
+
+    const res = await fetch(`/api/admin/users/${user.id}/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tempPassword }),
+    })
+    const data = await res.json()
+    if (!res.ok) {
+      setMessage({ type: 'err', text: data.error ?? 'Failed to reset password.' })
+      return
+    }
+    setMessage({ type: 'ok', text: `Temporary password reset for ${user.email}. They will be asked to set a new password + OTP on next login.` })
+    router.refresh()
+  }
+
+  async function handleDelete(user: StaffRow) {
+    if (!window.confirm(`Permanently delete ${user.email}? This cannot be undone.`)) return
+
+    const res = await fetch(`/api/admin/users/${user.id}`, { method: 'DELETE' })
+    const data = await res.json()
+    if (!res.ok) {
+      setMessage({ type: 'err', text: data.error ?? 'Failed to delete account.' })
+      return
+    }
+    setMessage({ type: 'ok', text: `Deleted ${user.email}.` })
     router.refresh()
   }
 
@@ -149,7 +210,8 @@ export function UsersConsole({ initialUsers }: { initialUsers: StaffRow[] }) {
                 <th className="pb-2.5">Staff Member</th>
                 <th className="pb-2.5">Role</th>
                 <th className="pb-2.5">Status</th>
-                <th className="pb-2.5 text-right">Joined</th>
+                <th className="pb-2.5">Joined</th>
+                {isSuperAdmin && <th className="pb-2.5 text-right">Actions</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800/60">
@@ -174,9 +236,37 @@ export function UsersConsole({ initialUsers }: { initialUsers: StaffRow[] }) {
                       {user.is_active ? 'Active' : 'Inactive'}
                     </span>
                   </td>
-                  <td className="py-3 text-right font-mono text-[11px] text-zinc-500">
+                  <td className="py-3 font-mono text-[11px] text-zinc-500">
                     {new Date(user.created_at).toLocaleDateString('en-PH')}
                   </td>
+                  {isSuperAdmin && (
+                    <td className="py-3 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleEditName(user)}
+                          className="cursor-pointer rounded-lg border border-zinc-700 px-2 py-1 text-[10px] text-zinc-300 hover:border-zinc-500 hover:text-white"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleResetPassword(user)}
+                          className="cursor-pointer rounded-lg border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-[10px] text-amber-300 hover:bg-amber-500/20"
+                        >
+                          Reset PW
+                        </button>
+                        <button
+                          type="button"
+                          disabled={user.id === currentUserId}
+                          onClick={() => handleDelete(user)}
+                          className="cursor-pointer rounded-lg border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[10px] text-rose-300 hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

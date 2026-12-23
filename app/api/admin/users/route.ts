@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { z } from 'zod'
-import { createClient as createServerSupabaseClient } from '@/lib/supabase/server' // match your SSR helper
+import { createClient as createServerSupabaseClient } from '@/lib/supabase/server'
 
 const createUserSchema = z.object({
   email: z.string().email(),
@@ -40,6 +40,10 @@ export async function POST(req: Request) {
     email: parsed.data.email,
     password: parsed.data.password,
     email_confirm: true,
+    user_metadata: {
+      full_name: parsed.data.fullName,
+      must_change_password: true,
+    },
   })
   if (authErr || !created.user) {
     return NextResponse.json({ error: authErr?.message ?? 'Failed to create user' }, { status: 400 })
