@@ -47,7 +47,9 @@ export function AdminTabNav({
     <nav className="flex items-center gap-1 rounded-full border border-zinc-800 bg-zinc-900/80 p-1">
       {visibleItems.map((item) => {
         const href = rootDomain
-          ? `https://${item.subdomain}.${rootDomain}`
+          ? item.key === 'products'
+            ? `https://admin.${rootDomain}/products`
+            : `https://${item.subdomain}.${rootDomain}`
           : item.path
 
         const isActive = rootDomain
