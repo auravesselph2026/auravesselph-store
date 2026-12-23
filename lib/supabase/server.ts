@@ -1,20 +1,21 @@
 import 'server-only'
 import { createServerClient } from '@supabase/ssr'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from './env'
-
-const isProd = process.env.NODE_ENV === 'production'
 
 export async function createClient() {
   const cookieStore = await cookies()
+  const headerStore = await headers()
+  const host = (headerStore.get('host') ?? '').toLowerCase()
+  const isProdDomain = host.endsWith('auravesselph.com')
 
   return createServerClient(SUPABASE_URL!, SUPABASE_ANON_KEY!, {
     cookieOptions: {
-      secure: isProd,
+      secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
       path: '/',
-      domain: isProd ? '.auravesselph.com' : undefined,
+      domain: isProdDomain ? '.auravesselph.com' : undefined,
     },
     cookies: {
       getAll() {
@@ -25,7 +26,7 @@ export async function createClient() {
           cookiesToSet.forEach(({ name, value, options }) =>
             cookieStore.set(name, value, {
               ...options,
-              domain: isProd ? '.auravesselph.com' : undefined,
+              domain: isProdDomain ? '.auravesselph.com' : undefined,
             }),
           )
         } catch {
