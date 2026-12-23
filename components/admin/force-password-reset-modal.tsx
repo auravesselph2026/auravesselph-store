@@ -22,20 +22,45 @@ export function ForcePasswordResetModal({
   if (!mustChangePassword) return null
 
   async function handleSendOtp() {
-    setSendingOtp(true)
     setMessage(null)
 
-    const res = await fetch('/api/auth/send-reset-otp', { method: 'POST' })
-    const data = await res.json()
-    setSendingOtp(false)
-
-    if (!res.ok) {
-      setMessage({ type: 'err', text: data.error ?? 'Failed to send OTP.' })
+    if (password.length < 8) {
+      setMessage({ type: 'err', text: 'Password must be at least 8 characters.' })
+      return
+    }
+    if (password !== confirmPassword) {
+      setMessage({ type: 'err', text: 'Passwords do not match.' })
       return
     }
 
-    setOtpSent(true)
-    setMessage({ type: 'ok', text: `Security code sent to ${userEmail}. Check your inbox.` })
+    setSendingOtp(true)
+    try {
+      const controller = new AbortController()
+      const timeout = setTimeout(() => controller.abort(), 12000)
+
+      const res = await fetch('/api/auth/send-reset-otp', {
+        method: 'POST',
+        signal: controller.signal,
+      })
+      clearTimeout(timeout)
+
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setMessage({ type: 'err', text: data.error ?? 'Failed to send OTP.' })
+        return
+      }
+
+      setOtpSent(true)
+      setMessage({ type: 'ok', text: `OTP sent to ${userEmail}. Check Inbox or Spam.` })
+    } catch (err) {
+      const isAbort = err instanceof Error && err.name === 'AbortError'
+      setMessage({
+        type: 'err',
+        text: isAbort ? 'OTP request timed out. Check Resend config.' : 'Network error while sending OTP.',
+      })
+    } finally {
+      setSendingOtp(false)
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -43,22 +68,24 @@ export function ForcePasswordResetModal({
     setSubmitting(true)
     setMessage(null)
 
-    const res = await fetch('/api/auth/confirm-password-otp', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password, confirmPassword, otp }),
-    })
+    try {
+      const res = await fetch('/api/auth/confirm-password-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password, confirmPassword, otp }),
+      })
 
-    const data = await res.json()
-    setSubmitting(false)
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setMessage({ type: 'err', text: data.error ?? 'Failed to update password.' })
+        return
+      }
 
-    if (!res.ok) {
-      setMessage({ type: 'err', text: data.error ?? 'Failed to update password.' })
-      return
+      setMessage({ type: 'ok', text: 'Password updated! Refreshing…' })
+      router.refresh()
+    } finally {
+      setSubmitting(false)
     }
-
-    setMessage({ type: 'ok', text: 'Password updated! Refreshing your dashboard…' })
-    router.refresh()
   }
 
   return (
@@ -70,9 +97,7 @@ export function ForcePasswordResetModal({
           </span>
           <div>
             <h2 className="text-sm font-semibold text-white">Reset Temporary Password</h2>
-            <p className="text-[11px] text-zinc-400">
-              Required security setup for {userEmail}
-            </p>
+            <p className="text-[11px] text-zinc-400">Required security setup for {userEmail}</p>
           </div>
         </div>
 
