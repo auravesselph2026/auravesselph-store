@@ -32,12 +32,7 @@ export default async function AdminLoginPage() {
             )}
           </div>
         ) : (
-          <>
             <LoginForm />
-            <Link href="/admin/sign-up" className="font-mono text-xs underline">
-              Need an account? Create one
-            </Link>
-          </>
         )}
       </div>
     </main>

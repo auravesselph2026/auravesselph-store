@@ -3,13 +3,19 @@ import type { ReactNode } from 'react'
 import { requireAdminPage } from '@/lib/admin-auth'
 import { signOutAction } from '@/app/admin/actions'
 import { AdminTabNav } from '@/components/admin/admin-nav'
+import { ROLE_LABELS, type AppRole } from '@/lib/auth/rbac'
 
 export default async function AdminDashboardLayout({ children }: { children: ReactNode }) {
   const session = await requireAdminPage()
   const adminLabel =
     typeof session === 'object' && session && 'email' in session && session.email
-      ? session.email
+      ? String(session.email)
       : 'Admin Account'
+
+  const role: AppRole =
+    typeof session === 'object' && session && 'role' in session && session.role
+      ? (session.role as AppRole)
+      : 'admin'
 
   return (
     <div className="min-h-screen bg-[#09090b] text-zinc-100 antialiased">
@@ -27,10 +33,14 @@ export default async function AdminDashboardLayout({ children }: { children: Rea
 
             <span className="hidden h-4 w-px bg-zinc-800 sm:block" />
 
-            <AdminTabNav />
+            <AdminTabNav role={role} />
           </div>
 
           <div className="flex items-center gap-3">
+            <span className="hidden rounded-full border border-indigo-400/25 bg-indigo-500/10 px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wider text-indigo-300 uppercase sm:inline-flex">
+              {ROLE_LABELS[role]}
+            </span>
+
             <div className="hidden items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900/80 px-3 py-1.5 text-xs text-zinc-300 md:flex">
               <span className="h-2 w-2 rounded-full bg-emerald-400" />
               <span className="max-w-[190px] truncate font-medium">{adminLabel}</span>

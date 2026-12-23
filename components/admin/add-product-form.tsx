@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { createProductAction, type CreateProductState } from '@/app/admin/actions'
 import { COLLECTION_OPTIONS, COLOR_OPTIONS, SIZES } from '@/lib/catalog'
+import { ProductImageUploader } from '@/components/admin/product-image-uploader'
 
 const inputClass =
   'h-10 w-full rounded-xl border border-zinc-800 bg-zinc-950/80 px-3.5 text-sm text-zinc-100 placeholder:text-zinc-600 transition-all outline-none focus:border-zinc-500 focus:ring-2 focus:ring-white/10'
@@ -29,6 +30,7 @@ export function AddProductForm({ nextCode }: { nextCode: string }) {
   const draftRef = useRef<DraftProductSnapshot | null>(null)
   const lastDispatchedSuccessRef = useRef<string | null>(null)
   const [currentCode, setCurrentCode] = useState(nextCode)
+  const [imageUrl, setImageUrl] = useState('')
   const [state, action, pending] = useActionState<CreateProductState, FormData>(createProductAction, null)
 
   useEffect(() => {
@@ -63,6 +65,7 @@ export function AddProductForm({ nextCode }: { nextCode: string }) {
               price: draft.price,
               is_live: draft.is_live,
               collection: draft.collection,
+              image_url: imageUrl,
             },
           })
         )
@@ -70,9 +73,10 @@ export function AddProductForm({ nextCode }: { nextCode: string }) {
         draftRef.current = null
       }
 
+      setImageUrl('')
       formRef.current?.reset()
     }
-  }, [state])
+  }, [state, imageUrl])
 
   return (
     <section
@@ -202,16 +206,23 @@ export function AddProductForm({ nextCode }: { nextCode: string }) {
         </fieldset>
 
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="image" className="text-xs font-medium text-zinc-300">
-            Artwork / Mockup (PNG, JPG, WEBP · Max 4MB)
-          </label>
-          <input
-            id="image"
-            name="image"
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            className="cursor-pointer rounded-xl border border-dashed border-zinc-700 bg-zinc-950/50 p-2.5 text-xs text-zinc-400 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-zinc-800 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white hover:file:bg-zinc-700"
-          />
+          <span className="text-xs font-medium text-zinc-300">
+            Artwork / Mockup (PNG, JPG, WEBP · Direct Upload)
+          </span>
+          <input type="hidden" name="image_url" value={imageUrl} />
+          <div className="rounded-xl border border-dashed border-zinc-700 bg-zinc-950/50 p-3">
+            <ProductImageUploader onUploaded={(url) => setImageUrl(url)} />
+            {imageUrl && (
+              <div className="mt-2.5 flex items-center gap-2.5 rounded-lg border border-zinc-800 bg-zinc-900/80 p-2">
+                <img
+                  src={imageUrl}
+                  alt="Uploaded mockup preview"
+                  className="h-10 w-10 rounded-md object-cover"
+                />
+                <span className="truncate text-[11px] text-emerald-400">Image ready to publish</span>
+              </div>
+            )}
+          </div>
         </div>
 
         <label className="flex cursor-pointer items-center justify-between rounded-xl border border-zinc-800/80 bg-zinc-950/50 px-3.5 py-2.5 text-xs font-medium text-zinc-200">

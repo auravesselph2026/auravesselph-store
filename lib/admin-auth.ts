@@ -1,33 +1,45 @@
-import 'server-only'
 import { redirect } from 'next/navigation'
-import { isDemoAdminAllowed, isDemoMode } from './supabase/env'
-import { createClient } from './supabase/server'
+import { createClient } from '@/lib/supabase/server' // palitan kung iba ang export name
+import type { AppRole } from '@/lib/auth/rbac'
 
-export type AdminSession = { mode: 'demo' } | { mode: 'supabase'; email: string | null; userId: string }
-
-/** Returns the admin session or null. Membership is checked against the `admins` table. */
-export async function getAdminSession(): Promise<AdminSession | null> {
-  if (isDemoMode) return isDemoAdminAllowed ? { mode: 'demo' } : null
-
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return null
-
-  const { data } = await supabase.from('admins').select('user_id').eq('user_id', user.id).maybeSingle()
-  if (!data) return null
-  return { mode: 'supabase', email: user.email ?? null, userId: user.id }
+export interface AdminSession {
+  id: string
+  email: string
+  fullName: string
+  role: AppRole
 }
 
-export async function requireAdminPage() {
+export async function getAdminSession(): Promise<AdminSession | null> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return null
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('full_name, role, is_active')
+    .eq('id', user.id)
+    .single()
+
+  if (!profile || !profile.is_active) return null
+
+  return {
+    id: user.id,
+    email: user.email ?? '',
+    fullName: profile.full_name || user.email || 'Staff Account',
+    role: (profile.role as AppRole) ?? 'admin',
+  }
+}
+
+export async function requireAdminPage(): Promise<AdminSession> {
   const session = await getAdminSession()
   if (!session) redirect('/admin/login')
   return session
 }
 
-export async function requireAdminAction() {
+export async function requireAdminAction(): Promise<AdminSession> {
   const session = await getAdminSession()
-  if (!session) throw new Error('Unauthorized')
+  if (!session) {
+    throw new Error('Unauthorized: Please sign in.')
+  }
   return session
 }
