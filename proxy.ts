@@ -4,6 +4,8 @@ import { updateSession } from '@/lib/supabase/proxy'
 
 const SUBDOMAIN_MAP: Record<string, string> = {
   admin: '/admin',
+  dashboard: '/admin', // palitan ng `dasboard` kung walang 'h' ang nasa Vercel/DNS mo
+  products: '/admin/products',
   stocks: '/admin/stocks',
   finance: '/admin/finance',
   users: '/admin/users',

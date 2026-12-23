@@ -12,8 +12,8 @@ const NAV_ITEMS: ReadonlyArray<{
   subdomain: string
   roles: AppRole[]
 }> = [
-  { key: 'overview', label: 'Overview', path: '/admin', subdomain: 'admin', roles: ['super_admin', 'admin', 'stock_manager', 'finance'] },
-  { key: 'products', label: 'Products', path: '/admin/products', subdomain: 'admin', roles: ['super_admin', 'admin', 'stock_manager'] },
+  { key: 'overview', label: 'Overview', path: '/admin', subdomain: 'dashboard', roles: ['super_admin', 'admin', 'stock_manager', 'finance'] },
+  { key: 'products', label: 'Products', path: '/admin/products', subdomain: 'products', roles: ['super_admin', 'admin', 'stock_manager'] },
   { key: 'stocks', label: 'Stocks', path: '/admin/stocks', subdomain: 'stocks', roles: ['super_admin', 'admin', 'stock_manager'] },
   { key: 'sales', label: 'Sales', path: '/admin/orders', subdomain: 'sales', roles: ['super_admin', 'admin', 'finance'] },
   { key: 'finance', label: 'Finance', path: '/admin/finance', subdomain: 'finance', roles: ['super_admin', 'admin', 'finance'] },
